@@ -13,8 +13,19 @@ class GoogleLoginController extends Controller
     /**
      * Redirect to Google OAuth provider.
      */
-    public function redirectToGoogle()
+    public function redirectToGoogle(Request $request)
     {
+        // Check if this is admin login
+        $loginType = $request->get('type', 'user');
+        
+        if ($loginType === 'admin') {
+            // Set flag in session to indicate admin login attempt
+            $request->session()->put('admin_login_attempt', true);
+        } else {
+            // Clear admin login attempt flag for regular user login
+            $request->session()->forget('admin_login_attempt');
+        }
+        
         return Socialite::driver('google')
             ->scopes(['openid', 'profile', 'email', 'https://www.googleapis.com/auth/drive.file'])
             ->redirect();
@@ -38,18 +49,43 @@ class GoogleLoginController extends Controller
             $accessToken = $googleUser->token ?? null;
             $refreshToken = $googleUser->refreshToken ?? null;
 
-            // Check if user exists in config/guru.php
-            $users = config('guru.users', []);
-            $user = collect($users)->firstWhere('email', $email);
+            // Check if this is admin login attempt (from admin login page)
+            $isAdminLogin = $request->session()->get('admin_login_attempt', false);
+            
+            // List of allowed admin emails
+            $adminEmails = [
+                'muhammad.tholhah510@admin.sd.belajar.id',
+                'sdnancol03jakut@gmail.com'
+            ];
 
-            // If user exists in config, use their role and name
-            if ($user) {
-                $userName = $user['name'];
-                $role = $user['role'] ?? 'guru';
-            } else {
-                // If user doesn't exist in config, create new user with role guru
+            // If admin login attempt, verify email
+            if ($isAdminLogin) {
+                if (!in_array(strtolower($email), array_map('strtolower', $adminEmails))) {
+                    // Clear admin login attempt flag
+                    $request->session()->forget('admin_login_attempt');
+                    
+                    return redirect()->route('login')
+                        ->with('error', 'KAMU BUKAN ADMIN')
+                        ->with('login_type', 'admin');
+                }
+                // Email is valid admin email, set role to admin
                 $userName = $name;
-                $role = 'guru';
+                $role = 'admin';
+            } else {
+                // Regular user login (guru)
+                // Check if user exists in config/guru.php
+                $users = config('guru.users', []);
+                $user = collect($users)->firstWhere('email', $email);
+
+                // If user exists in config, use their role and name
+                if ($user) {
+                    $userName = $user['name'];
+                    $role = $user['role'] ?? 'guru';
+                } else {
+                    // If user doesn't exist in config, create new user with role guru
+                    $userName = $name;
+                    $role = 'guru';
+                }
             }
 
             // Save Google login session
@@ -91,6 +127,9 @@ class GoogleLoginController extends Controller
                 }
             }
 
+            // Clear admin login attempt flag after successful login
+            $request->session()->forget('admin_login_attempt');
+
             // Redirect based on role
             if ($role === 'admin') {
                 return redirect()->intended(route('profil'));
@@ -103,8 +142,12 @@ class GoogleLoginController extends Controller
             // Log error for debugging
             \Log::error('Google OAuth Error: ' . $e->getMessage());
             
+            // Clear admin login attempt flag on error
+            $request->session()->forget('admin_login_attempt');
+            
             return redirect()->route('login')
-                ->with('error', 'Gagal login dengan Google. Silakan coba lagi.');
+                ->with('error', 'Gagal login dengan Google. Silakan coba lagi.')
+                ->with('login_type', $request->session()->get('admin_login_attempt') ? 'admin' : 'user');
         }
     }
 

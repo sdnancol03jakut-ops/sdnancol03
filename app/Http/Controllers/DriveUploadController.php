@@ -491,5 +491,183 @@ class DriveUploadController extends Controller
 
         return null;
     }
+
+    /**
+     * Get progress data for all teachers from parent folder
+     * Returns file count for each menu folder for each teacher
+     */
+    public function getTeachersProgress(Request $request)
+    {
+        $parentFolderId = $request->input('parent_folder_id', '13YFnlwBIB85dTZvsOiJ1UuaYkvxBWskQ');
+        $accessToken = $request->input('access_token');
+        
+        // If no access token provided, try to get from session
+        if (!$accessToken) {
+            $googleSession = session('google_session');
+            $accessToken = $googleSession['access_token'] ?? null;
+        }
+
+        if (!$accessToken) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Access token required. Please login with Google account.'
+            ], 401);
+        }
+
+        // Menu items that should be checked
+        $menuItems = [
+            'DAFTAR HADIR',
+            'KKTP',
+            'JURNAL',
+            'MODUL PEMBELAJARAN',
+            'ARSIP SOAL',
+            'DAFTAR NILAI',
+            'BAHAN AJAR',
+            'LAYANAN BK',
+            'PROTA - PROMES',
+            'CAPAIAN & TUJUAN PEMBELAJARAN'
+        ];
+
+        try {
+            // Get all folders (teachers) from parent folder
+            $query = "'{$parentFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false";
+            
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $accessToken,
+            ])->get('https://www.googleapis.com/drive/v3/files', [
+                'q' => $query,
+                'fields' => 'files(id,name)',
+                'orderBy' => 'name',
+                'pageSize' => 100
+            ]);
+
+            if (!$response->successful()) {
+                $errorData = $response->json();
+                $errorMessage = $errorData['error']['message'] ?? 'Failed to fetch teachers folders';
+                \Log::error('Failed to fetch teachers folders: ' . $errorMessage);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal mengambil folder dari Google Drive: ' . $errorMessage
+                ], 400);
+            }
+
+            $data = $response->json();
+            $teacherFolders = $data['files'] ?? [];
+            
+            \Log::info('Found ' . count($teacherFolders) . ' teacher folders in parent folder', [
+                'parent_folder_id' => $parentFolderId,
+                'folders' => array_map(function($f) { return ['id' => $f['id'], 'name' => $f['name']]; }, $teacherFolders)
+            ]);
+            
+            // If no folders found, return detailed error
+            if (empty($teacherFolders)) {
+                \Log::warning('No teacher folders found in parent folder', [
+                    'parent_folder_id' => $parentFolderId,
+                    'query' => $query,
+                    'response_status' => $response->status(),
+                    'response_body' => $data
+                ]);
+                
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak ada folder guru ditemukan di Google Drive. Pastikan folder guru sudah dibuat di folder utama.',
+                    'debug' => [
+                        'parent_folder_id' => $parentFolderId,
+                        'folders_found' => 0,
+                        'query_used' => $query
+                    ]
+                ], 404);
+            }
+            
+            $teachersProgress = [];
+
+            // For each teacher folder, get progress for each menu
+            foreach ($teacherFolders as $teacherFolder) {
+                $teacherName = $teacherFolder['name'];
+                $teacherFolderId = $teacherFolder['id'];
+                
+                $menuProgress = [];
+                
+                // Get progress for each menu folder
+                foreach ($menuItems as $menuName) {
+                    // Find menu folder
+                    $menuFolderId = $this->findFolderByName($menuName, $teacherFolderId, $accessToken);
+                    
+                    $fileCount = 0;
+                    if ($menuFolderId) {
+                        // Count files in menu folder
+                        $fileCount = $this->countFilesInFolder($menuFolderId, $accessToken);
+                    }
+                    
+                    $menuProgress[] = [
+                        'menu_name' => $menuName,
+                        'folder_id' => $menuFolderId,
+                        'file_count' => $fileCount,
+                        'progress_percentage' => min(100, ($fileCount / 10) * 100) // Assuming 10 files = 100%
+                    ];
+                }
+                
+                // Calculate total progress
+                $totalFiles = array_sum(array_column($menuProgress, 'file_count'));
+                $totalProgress = min(100, ($totalFiles / (count($menuItems) * 10)) * 100); // Assuming 10 files per menu = 100%
+                
+                $teachersProgress[] = [
+                    'teacher_name' => $teacherName,
+                    'folder_id' => $teacherFolderId,
+                    'menus' => $menuProgress,
+                    'total_files' => $totalFiles,
+                    'total_progress' => round($totalProgress, 2)
+                ];
+            }
+
+            return response()->json([
+                'success' => true,
+                'teachers' => $teachersProgress,
+                'total_teachers' => count($teachersProgress)
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Error getting teachers progress: ' . $e->getMessage(), [
+                'parent_folder_id' => $parentFolderId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+                'debug' => [
+                    'error_type' => get_class($e),
+                    'parent_folder_id' => $parentFolderId
+                ]
+            ], 500);
+        }
+    }
+
+    /**
+     * Count files in a folder (excluding subfolders)
+     */
+    protected function countFilesInFolder($folderId, $accessToken)
+    {
+        try {
+            $query = "'{$folderId}' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'";
+            
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $accessToken,
+            ])->get('https://www.googleapis.com/drive/v3/files', [
+                'q' => $query,
+                'fields' => 'files(id)',
+                'pageSize' => 1000 // Get up to 1000 files
+            ]);
+
+            if ($response->successful()) {
+                $data = $response->json();
+                return count($data['files'] ?? []);
+            }
+            
+            return 0;
+        } catch (\Exception $e) {
+            \Log::error('Error counting files: ' . $e->getMessage());
+            return 0;
+        }
+    }
 }
 

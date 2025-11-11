@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 class LoginController extends Controller
 {
@@ -15,60 +13,6 @@ class LoginController extends Controller
     public function showLoginForm()
     {
         return view('login');
-    }
-
-    /**
-     * Handle a login request to the application.
-     */
-    public function login(Request $request)
-    {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string',
-        ]);
-
-        $email = $request->input('email');
-        $password = $request->input('password');
-        $remember = $request->filled('remember');
-
-        // Get users from config file
-        $users = config('guru.users', []);
-
-        // Find user by email
-        $user = collect($users)->firstWhere('email', $email);
-
-        // Check if user exists and password matches
-        if ($user && Hash::check($password, $user['password'])) {
-            // Only allow admin to login with email/password
-            $role = $user['role'] ?? 'guru';
-            if ($role !== 'admin') {
-                throw ValidationException::withMessages([
-                    'email' => ['Login dengan email/password hanya untuk admin. Silakan gunakan login dengan Google.'],
-                ]);
-            }
-
-            // Store user data in session
-            $request->session()->put('user', [
-                'email' => $user['email'],
-                'name' => $user['name'],
-                'role' => $role,
-            ]);
-
-            // Regenerate session ID for security
-            $request->session()->regenerate();
-
-            // Set remember me cookie if needed
-            if ($remember) {
-                $request->session()->put('remember_me', true);
-            }
-
-            // Redirect admin to profil page
-            return redirect()->intended(route('profil'));
-        }
-
-        throw ValidationException::withMessages([
-            'email' => ['Email atau password yang Anda masukkan salah.'],
-        ]);
     }
 
     /**

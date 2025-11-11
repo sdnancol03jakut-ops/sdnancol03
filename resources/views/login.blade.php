@@ -169,8 +169,47 @@
             color: #718096;
         }
 
-        .login-section {
+        /* Tab Navigation */
+        .login-tabs {
+            display: flex;
+            gap: 8px;
             margin-bottom: 32px;
+            background: #f7fafc;
+            padding: 6px;
+            border-radius: 12px;
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 12px 20px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #718096;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-button:hover:not(.active) {
+            color: #4a5568;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .login-section {
+            display: none;
+        }
+
+        .login-section.active {
+            display: block;
         }
 
         .section-title {
@@ -190,129 +229,6 @@
             flex: 1;
             height: 2px;
             background: linear-gradient(90deg, #667eea 0%, transparent 100%);
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        .form-label {
-            display: block;
-            font-size: 14px;
-            font-weight: 600;
-            color: #2d3748;
-            margin-bottom: 8px;
-        }
-
-        .form-input {
-            width: 100%;
-            padding: 14px 16px;
-            font-size: 15px;
-            border: 2px solid #e2e8f0;
-            border-radius: 10px;
-            background: #ffffff;
-            color: #2d3748;
-            transition: all 0.3s ease;
-        }
-
-        .form-input:focus {
-            outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
-            transform: translateY(-1px);
-        }
-
-        .form-input::placeholder {
-            color: #a0aec0;
-        }
-
-        .form-checkbox {
-            display: flex;
-            align-items: center;
-            margin-bottom: 24px;
-        }
-
-        .form-checkbox input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
-            margin-right: 10px;
-            cursor: pointer;
-            accent-color: #667eea;
-        }
-
-        .form-checkbox label {
-            font-size: 14px;
-            color: #4a5568;
-            cursor: pointer;
-        }
-
-        .btn-login {
-            width: 100%;
-            padding: 16px;
-            font-size: 16px;
-            font-weight: 600;
-            color: #ffffff;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .btn-login::before {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 0;
-            height: 0;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.3);
-            transform: translate(-50%, -50%);
-            transition: width 0.6s, height 0.6s;
-        }
-
-        .btn-login:hover::before {
-            width: 300px;
-            height: 300px;
-        }
-
-        .btn-login:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
-        }
-
-        .btn-login:active {
-            transform: translateY(0);
-        }
-
-        .btn-login span {
-            position: relative;
-            z-index: 1;
-        }
-
-        .divider {
-            display: flex;
-            align-items: center;
-            text-align: center;
-            margin: 32px 0;
-            color: #a0aec0;
-            font-size: 14px;
-            font-weight: 500;
-        }
-
-        .divider::before,
-        .divider::after {
-            content: '';
-            flex: 1;
-            border-bottom: 2px solid #e2e8f0;
-        }
-
-        .divider span {
-            padding: 0 20px;
         }
 
         .btn-google {
@@ -382,6 +298,8 @@
             margin-bottom: 24px;
             border-left: 4px solid #c53030;
             box-shadow: 0 2px 8px rgba(197, 48, 48, 0.1);
+            font-weight: 600;
+            text-align: center;
         }
 
         .error-message ul {
@@ -405,14 +323,6 @@
             box-shadow: 0 2px 8px rgba(72, 187, 120, 0.1);
         }
 
-        .input-error {
-            border-color: #fc8181 !important;
-        }
-
-        .input-error:focus {
-            box-shadow: 0 0 0 4px rgba(252, 129, 129, 0.1) !important;
-        }
-
         .admin-badge {
             display: inline-block;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -424,6 +334,16 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
             margin-left: 8px;
+        }
+
+        .info-text {
+            font-size: 13px;
+            color: #718096;
+            margin-top: 12px;
+            padding: 12px;
+            background: #f7fafc;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
         }
 
         @media (max-width: 968px) {
@@ -458,6 +378,10 @@
             .login-left h1 {
                 font-size: 28px;
             }
+
+            .login-tabs {
+                flex-direction: column;
+            }
         }
     </style>
 </head>
@@ -480,7 +404,17 @@
             <div class="login-header">
                 <div class="logo">AG</div>
                 <h2>Masuk ke Akun</h2>
-                <p>Pilih metode login Anda</p>
+                <p>Pilih tipe login Anda</p>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="login-tabs">
+                <button class="tab-button active" data-tab="user" onclick="switchTab('user')">
+                    Login Guru
+                </button>
+                <button class="tab-button" data-tab="admin" onclick="switchTab('admin')">
+                    Login Admin
+                </button>
             </div>
 
             @if ($errors->any())
@@ -495,9 +429,7 @@
 
             @if (session('error'))
                 <div class="error-message">
-                    <ul>
-                        <li>{{ session('error') }}</li>
-                    </ul>
+                    {{ session('error') }}
                 </div>
             @endif
 
@@ -507,12 +439,12 @@
                 </div>
             @endif
 
-            <!-- Google Login Section (Primary) -->
-            <div class="login-section">
+            <!-- User Login Section -->
+            <div class="login-section active" id="user-section">
                 <div class="section-title">
                     <span>Login untuk Guru</span>
                 </div>
-                <a href="{{ route('google.login') }}" class="btn-google">
+                <a href="{{ route('google.login', ['type' => 'user']) }}" class="btn-google">
                     <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M17.64 9.20454C17.64 8.56636 17.5827 7.95272 17.4764 7.36363H9V10.845H13.8436C13.635 11.97 13.0009 12.9232 12.0477 13.5614V15.8195H15.9564C17.1582 14.69 17.64 13.2182 17.64 9.20454Z" fill="#4285F4"/>
                         <path d="M9 18C11.43 18 13.467 17.1941 14.9564 15.8195L12.0477 13.5614C11.2418 14.1014 10.2109 14.4204 9 14.4204C6.65454 14.4204 4.67182 12.8373 3.96409 10.71H0.957275V13.0418C2.43818 15.9832 5.48182 18 9 18Z" fill="#34A853"/>
@@ -521,57 +453,70 @@
                     </svg>
                     <span>Masuk dengan Google</span>
                 </a>
-            </div>
-
-            <div class="divider">
-                <span>atau</span>
+                <div class="info-text">
+                    Gunakan akun Google Anda untuk login sebagai Guru. Sistem akan membuat folder otomatis di Google Drive Anda.
+                </div>
             </div>
 
             <!-- Admin Login Section -->
-            <div class="login-section">
+            <div class="login-section" id="admin-section">
                 <div class="section-title">
                     <span>Login Admin<span class="admin-badge">Admin Only</span></span>
                 </div>
-                <form method="POST" action="{{ route('login') }}">
-                    @csrf
-
-                    <div class="form-group">
-                        <label for="email" class="form-label">Email Admin</label>
-                        <input 
-                            type="email" 
-                            id="email" 
-                            name="email" 
-                            class="form-input @error('email') input-error @enderror" 
-                            placeholder="admin@example.com"
-                            value="{{ old('email') }}"
-                            required 
-                            autofocus
-                        >
-                    </div>
-
-                    <div class="form-group">
-                        <label for="password" class="form-label">Password</label>
-                        <input 
-                            type="password" 
-                            id="password" 
-                            name="password" 
-                            class="form-input @error('password') input-error @enderror" 
-                            placeholder="Masukkan password"
-                            required
-                        >
-                    </div>
-
-                    <div class="form-checkbox">
-                        <input type="checkbox" id="remember" name="remember">
-                        <label for="remember">Ingat saya</label>
-                    </div>
-
-                    <button type="submit" class="btn-login">
-                        <span>Masuk sebagai Admin</span>
-                    </button>
-                </form>
+                
+                <!-- Google Login for Admin -->
+                <a href="{{ route('google.login', ['type' => 'admin']) }}" class="btn-google" style="margin-bottom: 20px;">
+                    <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17.64 9.20454C17.64 8.56636 17.5827 7.95272 17.4764 7.36363H9V10.845H13.8436C13.635 11.97 13.0009 12.9232 12.0477 13.5614V15.8195H15.9564C17.1582 14.69 17.64 13.2182 17.64 9.20454Z" fill="#4285F4"/>
+                        <path d="M9 18C11.43 18 13.467 17.1941 14.9564 15.8195L12.0477 13.5614C11.2418 14.1014 10.2109 14.4204 9 14.4204C6.65454 14.4204 4.67182 12.8373 3.96409 10.71H0.957275V13.0418C2.43818 15.9832 5.48182 18 9 18Z" fill="#34A853"/>
+                        <path d="M3.96409 10.71C3.78409 10.17 3.68182 9.59318 3.68182 9C3.68182 8.40682 3.78409 7.83 3.96409 7.29V4.95818H0.957273C0.347727 6.17318 0 7.54773 0 9C0 10.4523 0.347727 11.8268 0.957273 13.0418L3.96409 10.71Z" fill="#FBBC05"/>
+                        <path d="M9 3.57955C10.3214 3.57955 11.5077 4.03364 12.4405 4.92545L15.0218 2.34409C13.4632 0.891818 11.4259 0 9 0C5.48182 0 2.43818 2.01682 0.957275 4.95818L3.96409 7.29C4.67182 5.16273 6.65454 3.57955 9 3.57955Z" fill="#EA4335"/>
+                    </svg>
+                    <span>Masuk dengan Google (Admin)</span>
+                </a>
+                
+                <div class="info-text">
+                    <strong>Hanya email berikut yang dapat login sebagai Admin:</strong><br>
+                    • muhammad.tholhah510@admin.sd.belajar.id<br>
+                    • sdnancol03jakut@gmail.com
+                </div>
             </div>
         </div>
     </div>
+
+    <script>
+        // Get login type from session if error occurred
+        const loginType = @json(session('login_type', 'user'));
+        
+        // Switch tab function
+        function switchTab(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+            
+            // Update sections
+            document.querySelectorAll('.login-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(`${tab}-section`).classList.add('active');
+        }
+
+        // Auto switch to admin tab if login_type is admin
+        if (loginType === 'admin') {
+            switchTab('admin');
+        }
+
+        // Clear error messages after 5 seconds
+        setTimeout(() => {
+            const errorMessages = document.querySelectorAll('.error-message');
+            errorMessages.forEach(msg => {
+                msg.style.transition = 'opacity 0.5s ease';
+                msg.style.opacity = '0';
+                setTimeout(() => msg.remove(), 500);
+            });
+        }, 5000);
+    </script>
 </body>
 </html>

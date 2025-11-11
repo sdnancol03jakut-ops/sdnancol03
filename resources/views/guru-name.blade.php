@@ -677,8 +677,10 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        // Redirect to drive view page with folder ID
-                        window.location.href = '{{ route("drive") }}?menu=' + encodeURIComponent(menuName) + '&folder_id=' + encodeURIComponent(data.folder_id) + '&guru=' + encodeURIComponent('{{ $guruName }}');
+                        // Get back URL to return to guru page
+                        const backUrl = '{{ route("guru.name", ["name" => strtolower(str_replace(" ", "-", $guruName))]) }}';
+                        // Redirect to drive view page with folder ID and back URL
+                        window.location.href = '{{ route("drive") }}?menu=' + encodeURIComponent(menuName) + '&folder_id=' + encodeURIComponent(data.folder_id) + '&guru=' + encodeURIComponent('{{ $guruName }}') + '&back=' + encodeURIComponent(backUrl);
                     } else {
                         alert('Gagal membuka folder: ' + (data.message || 'Folder tidak ditemukan'));
                     }
