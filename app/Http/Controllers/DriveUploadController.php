@@ -327,5 +327,169 @@ class DriveUploadController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Delete file from Google Drive using access token from client
+     */
+    public function delete(Request $request)
+    {
+        $request->validate([
+            'file_id' => 'required|string',
+            'access_token' => 'required|string',
+        ]);
+
+        $fileId = $request->input('file_id');
+        $accessToken = $request->input('access_token');
+
+        try {
+            // Extract file ID from URL if provided
+            $extractedFileId = $this->extractFileIdFromUrl($fileId);
+            if ($extractedFileId) {
+                $fileId = $extractedFileId;
+            }
+
+            // Delete file using Google Drive API
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $accessToken,
+            ])->delete('https://www.googleapis.com/drive/v3/files/' . $fileId);
+
+            if ($response->successful() || $response->status() === 204) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'File berhasil dihapus!',
+                    'file_id' => $fileId
+                ]);
+            } else {
+                $error = $response->json();
+                $errorMessage = 'Gagal menghapus file';
+                if (isset($error['error']['message'])) {
+                    $errorMessage = $error['error']['message'];
+                } elseif (isset($error['error'])) {
+                    $errorMessage = is_string($error['error']) ? $error['error'] : json_encode($error['error']);
+                }
+                return response()->json([
+                    'success' => false,
+                    'message' => $errorMessage
+                ], 400);
+            }
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * List files from Google Drive folder using access token from client
+     */
+    public function listFiles(Request $request)
+    {
+        $request->validate([
+            'folder_id' => 'required|string',
+            'access_token' => 'required|string',
+        ]);
+
+        $folderId = $request->input('folder_id');
+        $accessToken = $request->input('access_token');
+
+        try {
+            // Query to get files (not folders) from the folder
+            $query = "'{$folderId}' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'";
+            
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $accessToken,
+            ])->get('https://www.googleapis.com/drive/v3/files', [
+                'q' => $query,
+                'fields' => 'files(id,name,mimeType,size,modifiedTime,webViewLink)',
+                'orderBy' => 'modifiedTime desc',
+                'pageSize' => 100
+            ]);
+
+            if ($response->successful()) {
+                $data = $response->json();
+                $files = $data['files'] ?? [];
+                
+                // Format file size
+                foreach ($files as &$file) {
+                    if (isset($file['size'])) {
+                        $file['sizeFormatted'] = $this->formatFileSize($file['size']);
+                    } else {
+                        $file['sizeFormatted'] = '-';
+                    }
+                    if (isset($file['modifiedTime'])) {
+                        $file['modifiedTimeFormatted'] = date('d/m/Y H:i', strtotime($file['modifiedTime']));
+                    } else {
+                        $file['modifiedTimeFormatted'] = '-';
+                    }
+                }
+                
+                return response()->json([
+                    'success' => true,
+                    'files' => $files,
+                    'count' => count($files)
+                ]);
+            } else {
+                $error = $response->json();
+                $errorMessage = 'Gagal mengambil daftar file';
+                if (isset($error['error']['message'])) {
+                    $errorMessage = $error['error']['message'];
+                } elseif (isset($error['error'])) {
+                    $errorMessage = is_string($error['error']) ? $error['error'] : json_encode($error['error']);
+                }
+                return response()->json([
+                    'success' => false,
+                    'message' => $errorMessage
+                ], 400);
+            }
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Format file size to human readable format
+     */
+    protected function formatFileSize($bytes)
+    {
+        if ($bytes >= 1073741824) {
+            return number_format($bytes / 1073741824, 2) . ' GB';
+        } elseif ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 2) . ' MB';
+        } elseif ($bytes >= 1024) {
+            return number_format($bytes / 1024, 2) . ' KB';
+        } else {
+            return $bytes . ' bytes';
+        }
+    }
+
+    /**
+     * Extract file ID from Google Drive URL
+     */
+    protected function extractFileIdFromUrl($url)
+    {
+        // If it's already a file ID (no URL format), return as is
+        if (!filter_var($url, FILTER_VALIDATE_URL)) {
+            return $url;
+        }
+
+        // Extract from various Google Drive URL formats
+        $patterns = [
+            '/\/file\/d\/([a-zA-Z0-9_-]+)/',  // /file/d/FILE_ID
+            '/\?id=([a-zA-Z0-9_-]+)/',        // ?id=FILE_ID
+            '/\/folders\/([a-zA-Z0-9_-]+)/',  // /folders/FOLDER_ID (for folders)
+        ];
+
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $url, $matches)) {
+                return $matches[1];
+            }
+        }
+
+        return null;
+    }
 }
 

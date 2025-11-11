@@ -136,6 +136,12 @@ Route::middleware(['auth'])->group(function () {
     // Upload file to Google Drive
     Route::post('/drive/upload', [App\Http\Controllers\DriveUploadController::class, 'upload'])->name('drive.upload');
     
+    // Delete file from Google Drive
+    Route::post('/drive/delete', [App\Http\Controllers\DriveUploadController::class, 'delete'])->name('drive.delete');
+    
+    // List files from Google Drive folder
+    Route::post('/drive/list-files', [App\Http\Controllers\DriveUploadController::class, 'listFiles'])->name('drive.list-files');
+    
     // Create folder in Google Drive
     Route::post('/drive/create-folder', [App\Http\Controllers\DriveUploadController::class, 'createFolder'])->name('drive.create-folder');
     
